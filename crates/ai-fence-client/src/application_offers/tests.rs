@@ -39,6 +39,28 @@ async fn workload_offer_is_one_pinned_authenticated_get_with_original_metadata()
     assert!(!requests[0].contains("client_secret"));
 }
 #[tokio::test]
+async fn workload_offer_selector_sends_exact_kind_and_rejects_a_different_offer() {
+    for kind in [InputKind::StructuredDocument, InputKind::StructuredText] {
+        let (origin, handle) = server(vec![response(200, &offer().to_string())]);
+        let connection = fixture(&origin);
+        let client = ApplicationClient::new(&origin, Duration::from_secs(5)).unwrap();
+        let result = client
+            .workload_offer_for_input(&connection, &credential(&connection), "review", 7, kind)
+            .await;
+        if kind == InputKind::StructuredDocument {
+            assert_eq!(result.unwrap().input_kind, kind);
+        } else {
+            assert!(matches!(result, Err(Error::InvalidResponse)));
+        }
+        let requests = handle.join().unwrap();
+        assert_eq!(requests.len(), 1);
+        assert!(requests[0].starts_with(&format!(
+            "GET /api/v1/application-bindings/self/workloads/review/offer?binding_revision=1&profile_revision=7&input_kind={} HTTP/1.1",
+            kind.as_str()
+        )));
+    }
+}
+#[tokio::test]
 async fn workload_offer_refuses_foreign_or_invalid_metadata_without_retries() {
     for case in 0..9 {
         let mut body = offer();
