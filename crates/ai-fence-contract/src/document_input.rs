@@ -7,6 +7,8 @@ use std::fmt;
 
 pub const STRUCTURED_DOCUMENT_INPUT_V1: &str = "structured_document_input_v1";
 pub const MAX_DOCUMENT_BYTES: usize = 20 * 1024 * 1024;
+/// Maximum reserved billable input context for an original document request.
+pub const MAX_DOCUMENT_INPUT_TOKENS: u32 = 1_050_000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum DocumentMediaType {

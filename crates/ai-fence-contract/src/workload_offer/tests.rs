@@ -24,12 +24,19 @@ fn workload_offer_preserves_original_target_policy_complete_tiers_and_all_modes(
     text.validate().unwrap();
     let mut document = text.clone();
     document.input_kind = InputKind::StructuredDocument;
+    document.max_input_tokens = MAX_DOCUMENT_INPUT_TOKENS;
     document.documents = Some(DocumentLimits {
         max_input_bytes: 16384,
         allowed_media_types: vec![crate::document_input::DocumentMediaType::Pdf],
     });
     caps(&mut document);
     document.validate().unwrap();
+    let mut over_limit = document.clone();
+    over_limit.max_input_tokens += 1;
+    assert!(over_limit.validate().is_err());
+    let mut text_at_document_limit = text.clone();
+    text_at_document_limit.max_input_tokens = MAX_DOCUMENT_INPUT_TOKENS;
+    assert!(text_at_document_limit.validate().is_err());
     let mut native = text.clone();
     native.input_kind = InputKind::NativeFunctions;
     caps(&mut native);

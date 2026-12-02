@@ -4,7 +4,7 @@ use crate::{
     application::{BindingIdentity, ManagedConnection, FULL_RUN_RECEIPTS_V2, METADATA_ONLY_V1},
     application_run::{InputKind, Retention, MAX_REQUEST_BYTES},
     audio_transcription::{AudioLimits, AUDIO_TRANSCRIPTION_RUNS_V1, DURATION_RUN_RECEIPTS_V3},
-    document_input::{DocumentLimits, STRUCTURED_DOCUMENT_INPUT_V1},
+    document_input::{DocumentLimits, MAX_DOCUMENT_INPUT_TOKENS, STRUCTURED_DOCUMENT_INPUT_V1},
 };
 use serde::{Deserialize, Serialize};
 use url::Url;
@@ -162,8 +162,13 @@ impl WorkloadOffer {
                     && matches!(&self.pricing, OfferPricing::Duration { snapshot } if snapshot.valid())
             }
             kind => {
+                let max_input_tokens = if kind == InputKind::StructuredDocument {
+                    MAX_DOCUMENT_INPUT_TOKENS
+                } else {
+                    1_048_576
+                };
                 self.speech.is_none()
-                    && (1..=1_048_576).contains(&self.max_input_tokens)
+                    && (1..=max_input_tokens).contains(&self.max_input_tokens)
                     && (1..=65_536).contains(&self.max_output_tokens)
                     && if kind == InputKind::StructuredDocument {
                         self.documents.as_ref().is_some_and(DocumentLimits::valid)
